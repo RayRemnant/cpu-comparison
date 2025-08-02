@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 
 interface LinkProps {
   to: string;
@@ -7,13 +6,8 @@ interface LinkProps {
   className?: string;
 }
 
-export const Link: React.FC<LinkProps> = ({ to, children, className = '' }) => {
+export const Link: React.FC<LinkProps> = () => {
   return (
-    <RouterLink 
-      to={to}
-      className={className}
-    >
-      {children}
-    </RouterLink>
+    <p>lmao</p>
   );
 };

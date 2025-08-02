@@ -1,6 +1,7 @@
 import React from 'react';
 import Header from './Header';
 import Footer from './Footer';
+import Link from 'next/link';
 
 interface LayoutProps {
   children: React.ReactNode;

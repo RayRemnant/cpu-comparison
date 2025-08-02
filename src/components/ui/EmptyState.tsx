@@ -3,7 +3,7 @@ import { DivideIcon as LucideIcon } from 'lucide-react';
 import { Button } from './Button';
 
 interface EmptyStateProps {
-  icon: LucideIcon;
+  icon: typeof LucideIcon;
   title: string;
   description: string;
   action?: {

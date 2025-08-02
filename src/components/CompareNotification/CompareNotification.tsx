@@ -1,18 +1,16 @@
 import React from 'react';
 import { useAtom } from 'jotai';
-import { useNavigate } from 'react-router-dom';
 import { selectedCPUsAtom } from '../../store/atoms';
 import { CpuIcon } from 'lucide-react';
 
 const CompareNotification: React.FC = () => {
   const [selectedCPUs] = useAtom(selectedCPUsAtom);
-  const navigate = useNavigate();
 
   if (selectedCPUs.length === 0) return null;
 
   return (
     <button
-      onClick={() => navigate('/compare')}
+      onClick={() => console.log}
       className="fixed top-4 right-4 z-50 bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 transition-colors group"
     >
       <div className="relative">
