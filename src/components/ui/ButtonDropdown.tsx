@@ -1,4 +1,4 @@
-import { Asins, Tld } from "../../types";
+import { Asins, Tld, PriceData } from "../../types";
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -10,56 +10,42 @@ interface AmazonPrice {
 export const ButtonDropDown = ({
   asins,
   tld,
-  preloadedPrices
+  preloadedPrices,
+  priceData
 }: {
   asins?: Asins;
   tld: Tld;
   preloadedPrices?: AmazonPrice[];
+  priceData?: PriceData[];
 }) => {
-  const [amazonPrices, setAmazonPrices] = useState<AmazonPrice[]>(preloadedPrices || []);
+  // Convert priceData to AmazonPrice format if available
+  const convertedPrices = priceData?.filter(p => p.tld === tld).map(p => ({
+    asin: p.asin,
+    price: p.price
+  })) || [];
+
+  const [amazonPrices, setAmazonPrices] = useState<AmazonPrice[]>(preloadedPrices || convertedPrices);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    // Only fetch if we don't have preloaded prices and we have ASINs
-    if (preloadedPrices || !asins || !asins[tld] || asins[tld].length === 0) {
+    // Prioritize priceData, then preloaded prices
+    if (priceData && priceData.length > 0) {
+      const converted = priceData.filter(p => p.tld === tld).map(p => ({
+        asin: p.asin,
+        price: p.price
+      }));
+      setAmazonPrices(converted);
       return;
     }
 
-    const fetchPrices = async () => {
-      const prices: AmazonPrice[] = [];
+    if (preloadedPrices) {
+      setAmazonPrices(preloadedPrices);
+      return;
+    }
 
-      for (const asin of asins[tld]) {
-        try {
-          const response = await fetch("/api/amazon/getUniqueRecentDoc", {
-            method: "POST",
-            body: JSON.stringify({
-              filter: {
-                asin: asin,
-                tld: tld,
-              }
-            }),
-            headers: { "Content-Type": "application/json" },
-          });
-
-          if (response.status === 200 && response.ok) {
-            const amazonData = await response.json();
-            if (amazonData?.[0]?.price) {
-              prices.push({
-                asin: asin,
-                price: amazonData[0].price
-              });
-            }
-          }
-        } catch (error) {
-          console.error(`Error fetching price for ASIN ${asin}:`, error);
-        }
-      }
-
-      setAmazonPrices(prices);
-    };
-
-    fetchPrices();
-  }, [asins, tld, preloadedPrices]);
+    // No API fetching needed - prices come from parent component
+    setAmazonPrices([]);
+  }, [priceData, preloadedPrices, tld]);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -96,7 +82,7 @@ export const ButtonDropDown = ({
               className="flex items-center text-blue-600 hover:text-blue-800 transition-colors truncate flex-1"
               onClick={(e) => e.stopPropagation()}
             >
-              <span className="truncate">{formatPrice(primaryPrice.price)}</span>
+              <span className="truncate">{primaryPrice.price ? formatPrice(primaryPrice.price) : '-'}</span>
             </a>
             {hasMultiplePrices && (
               <ChevronDown className={`h-3 w-3 text-gray-400 transition-transform flex-shrink-0 ml-1 ${isOpen ? 'rotate-180' : ''}`} />
@@ -121,7 +107,7 @@ export const ButtonDropDown = ({
                     className="flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                   >
                     <span>Amazon</span>
-                    <span className="font-medium text-blue-600">{formatPrice(price)}</span>
+                    <span className="font-medium text-blue-600">{price ? formatPrice(price) : '-'}</span>
                   </a>
                 ))}
               </div>

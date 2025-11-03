@@ -4,26 +4,24 @@ export const BASE_API_URL = process.env.NODE_ENV === 'production'
   ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
   : 'http://localhost:3000';
 
-export async function fetchCPUs(): Promise<CPU[]> {
+export async function fetchCPUs() {
   try {
-    const response = await fetch(`${BASE_API_URL}/api/find`, {
-      method: "POST",
-      body: JSON.stringify({
-        databaseName: "codex",
-        collectionName: "cpus",
-      }),
-      headers: { "Content-Type": "application/json" },
+    const response = await fetch('/api/find', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch CPUs: ${response.status}`);
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const cpus = await response.json();
-    return cpus || [];
+    const data = await response.json();
+    return data;
   } catch (error) {
     console.error('Error fetching CPUs:', error);
-    return [];
+    throw error;
   }
 }
 

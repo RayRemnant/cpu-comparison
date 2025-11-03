@@ -5,14 +5,28 @@ export const useBenchmarkData = (
   cpus: CPU[],
   activeSource: string,
   activeTab: string,
-  pinnedCPUs: CPU[]
+  pinnedCPUs: CPU[],
+  showPricePerformance: boolean = false
 ) => {
   const getValue = (cpu: CPU): number => {
     const sourceData = cpu[activeSource as keyof CPU];
+    let performanceValue = 0;
+    
     if (typeof sourceData === 'object' && sourceData !== null && !Array.isArray(sourceData)) {
-      return (sourceData as any)[activeTab] || 0;
+      performanceValue = (sourceData as any)[activeTab] || 0;
     }
-    return 0;
+    
+    if (showPricePerformance) {
+      // Get price from priceData or fallback to legacy price field
+      const price = cpu.priceData?.[0]?.price || cpu.price || 0;
+      if (price > 0) {
+        // Return performance per dollar (higher is better)
+        return performanceValue / price;
+      }
+      return 0;
+    }
+    
+    return performanceValue;
   };
 
   const sortedCPUs = useMemo(() => {
@@ -23,7 +37,7 @@ export const useBenchmarkData = (
       ...pinnedCPUs,
       ...unpinned
     ].sort((a, b) => getValue(b) - getValue(a));
-  }, [cpus, activeSource, activeTab, pinnedCPUs]);
+  }, [cpus, activeSource, activeTab, pinnedCPUs, showPricePerformance]);
 
   const maxValue = useMemo(() => {
     const values = sortedCPUs.map(getValue);

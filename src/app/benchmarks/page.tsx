@@ -32,12 +32,14 @@ export default function BenchmarksPage() {
   const [activeSource, setActiveSource] = useState("passmark");
   const [activeTab, setActiveTab] = useState("cpuScore");
   const [loading, setLoading] = useState(true);
+  const [showPricePerformance, setShowPricePerformance] = useState(false);
 
   useEffect(() => {
     const loadCPUs = async () => {
       try {
         // Use API routes for fetching
         const data = await fetchCPUs();
+        console.log('Fetched CPUs:', data);
         setCpus(data);
       } catch (error) {
         console.error('Failed to load CPUs:', error);
@@ -80,12 +82,20 @@ export default function BenchmarksPage() {
 
   const filteredCPUs = cpus.filter((cpu) => {
     if (cpu[activeSource as keyof CPU] === undefined) return false;
+
+    // Filter out CPUs without price data when price/performance mode is enabled
+    if (showPricePerformance && (!cpu.priceData || cpu.priceData.length === 0 || !cpu.priceData[0]?.price || cpu.priceData[0].price <= 0)) return false;
+
     if (filters.brands.length > 0 && !filters.brands.includes(cpu.brand))
       return false;
     if (cpu.cores < filters.minCores || cpu.cores > filters.maxCores)
       return false;
-    if (cpu.price < filters.minPrice || cpu.price > filters.maxPrice)
+
+    // Update price filtering to use priceData
+    const currentPrice = cpu.priceData?.[0]?.price || 0;
+    if (currentPrice < filters.minPrice || currentPrice > filters.maxPrice)
       return false;
+
     if (filters.socket && cpu.socket !== filters.socket) return false;
     return true;
   });
@@ -94,7 +104,8 @@ export default function BenchmarksPage() {
     filteredCPUs,
     activeSource,
     activeTab,
-    pinnedCPUs
+    pinnedCPUs,
+    showPricePerformance
   );
 
   const getBarColor = (brand: CPU["brand"]) => {
@@ -108,6 +119,13 @@ export default function BenchmarksPage() {
       default:
         return "bg-gray-600";
     }
+  };
+
+  const formatValue = (value: number, cpu: CPU) => {
+    if (showPricePerformance) {
+      return `${value.toFixed(2)} pts/$`;
+    }
+    return value.toLocaleString();
   };
 
   if (loading) {
@@ -147,12 +165,33 @@ export default function BenchmarksPage() {
             />
           </div>
 
-          <BenchmarkTabs
-            activeSource={activeSource}
-            activeTab={activeTab}
-            onSourceChange={setActiveSource}
-            onTabChange={setActiveTab}
-          />
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <BenchmarkTabs
+              activeSource={activeSource}
+              activeTab={activeTab}
+              onSourceChange={setActiveSource}
+              onTabChange={setActiveTab}
+            />
+
+            <div className="flex items-center space-x-3">
+              <span className={`text-sm font-medium ${showPricePerformance ? 'text-gray-500' : 'text-gray-900'}`}>
+                Performance
+              </span>
+              <button
+                onClick={() => setShowPricePerformance(!showPricePerformance)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${showPricePerformance ? 'bg-blue-600' : 'bg-gray-200'
+                  }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${showPricePerformance ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                />
+              </button>
+              <span className={`text-sm font-medium ${showPricePerformance ? 'text-gray-900' : 'text-gray-500'}`}>
+                Price/Performance
+              </span>
+            </div>
+          </div>
 
           <div className="p-6">
             <div className="space-y-4">
@@ -170,8 +209,18 @@ export default function BenchmarksPage() {
                         <div className="flex h-full items-center space-x-2 px-3">
                           <span
                             className="text-shadow-outline text-nowrap font-medium text-white"
+                            title={showPricePerformance ? (() => {
+                              const price = cpu.priceData?.[0]?.price || cpu.price || 0;
+                              const rawValue = getValue(cpu) * price;
+                              return `Performance: ${rawValue.toLocaleString()} | Price: $${price}`;
+                            })() : ''}
                           >
                             {cpu.brand} {cpu.name} - {percentage.toFixed(1)}%
+                            {/* {showPricePerformance && (
+                              <span className="ml-2 text-xs opacity-90">
+                                ({formatValue(value, cpu)})
+                              </span>
+                            )} */}
                           </span>
                         </div>
                       </div>
@@ -187,7 +236,11 @@ export default function BenchmarksPage() {
                         onPin={handlePinCPU}
                         isPinned={isPinned(cpu)}
                       />
-                      <ButtonDropDown asins={cpu.asins} tld={"it"} />
+                      <ButtonDropDown
+                        priceData={cpu.priceData}
+                        tld={"it"}
+                        asins={cpu.asins}
+                      />
                     </div>
                   </div>
                 );

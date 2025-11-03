@@ -14,43 +14,67 @@ export type Asins = {
     [key in Tld]: string[];
   }
 
+export interface PriceData {
+  tld: Tld;
+  source: string;
+  asin: string;
+  price: number;
+  currency: string;
+  lastUpdated: string;
+  available: boolean;
+}
+
 export interface CPU {
   _id: string;
   name: string;
+  codename?: string;
   brand: 'AMD' | 'Intel' | 'Apple' | 'Other';
-  series: string;
+  family?: string;
+  series?: string;
+  model?: string;
+  segment?: string | null;
   cores: number;
   threads: number;
-  baseClock: number;
-  boostClock: number;
+  clock: {
+    min: number;
+    max: number;
+  };
   tdp: number;
   socket: string;
-  price: number;
-  releaseDate: string;
-  architecture: string;
-  cache: {
+  process?: number;
+  l3?: number;
+  release?: string;
+  matchTokens?: string[];
+  passmark: Passmark;
+  geekbench: Geekbench;
+  priceData?: PriceData[];
+  // Legacy fields for backward compatibility
+  baseClock?: number;
+  boostClock?: number;
+  price?: number;
+  releaseDate?: string;
+  architecture?: string;
+  cache?: {
     l1: string;
     l2: string;
     l3: string;
   };
-  benchmarks: {
+  benchmarks?: {
     singleCore: number;
     multiCore: number;
     gaming: number;
   };
-  passmark: Passmark;
-  geekbench: Geekbench;
-  shop: {
+  shop?: {
     amazon: { price: number };
     ebay: { price: number };
     newegg: { price: number };
   };
-  features: string[];
-  imageUrl: string;
-  asins?: Asins
+  features?: string[];
+  imageUrl?: string;
+  asins?: Asins;
 }
 
-export type SortOption = 'price' | 'cores' | 'baseClock' | 'boostClock' | 'singleCore' | 'multiCore' | 'tdp' | 'releaseDate';
+export type SortOption = 'price' | 'cores' | 'clock.min' | 'clock.max' | 'singleCore' | 'multiCore' | 'tdp' | 'release' | 'baseClock' | 'boostClock' | 'releaseDate';
 
 export interface FilterOptions {
   brands: string[];
